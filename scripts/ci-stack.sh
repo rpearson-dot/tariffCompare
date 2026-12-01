@@ -28,5 +28,5 @@ api -X POST -H 'Content-Type: application/json' http://127.0.0.1:18000/api/v1/co
 docker rm -f tc-ci >/dev/null
 start
 api http://127.0.0.1:18000/api/v1/tariffs | grep -q '"supplier":"CI"'
-ls "$DIR" | grep -q tariffs.db
+sudo ls "$DIR" | grep -q tariffs.db
 echo "stack ok"
