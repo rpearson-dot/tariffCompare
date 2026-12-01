@@ -3,12 +3,12 @@
 set -euo pipefail
 IMG="${1:?image}"
 DIR="$(mktemp -d)"
-chown 99:100 "$DIR"
-cleanup() { docker rm -f tc-ci >/dev/null 2>&1 || true; rm -rf "$DIR"; }
+sudo chown 99:100 "$DIR"
+cleanup() { docker rm -f tc-ci >/dev/null 2>&1 || true; sudo rm -rf "$DIR"; }
 trap cleanup EXIT
 
 start() {
-  docker run -d --name tc-ci --user 99:100 -p 18000:8000 -v "$DIR:/data" -e TC_API_TOKEN=ci-token "$IMG" >/dev/null
+  docker run -d --name tc-ci --user 99:100 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -p 18000:8000 -v "$DIR:/data" -e TC_API_TOKEN=ci-token "$IMG" >/dev/null
   for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:18000/health >/dev/null 2>&1 && return 0; sleep 1; done
   docker logs tc-ci; echo "did not become healthy"; exit 1
 }
