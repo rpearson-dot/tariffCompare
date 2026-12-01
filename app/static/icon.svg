@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cartoon axolotl">
+  <rect width="512" height="512" rx="112" fill="#bfe7ef"/>
+  <circle cx="256" cy="262" r="205" fill="#d9f2f7"/>
+  <!-- gills -->
+  <g fill="none" stroke="#e0527a" stroke-width="16" stroke-linecap="round">
+    <path d="M126 200 Q74 170 54 126"/><path d="M122 236 Q62 232 28 206"/><path d="M126 272 Q74 290 44 332"/>
+    <path d="M386 200 Q438 170 458 126"/><path d="M390 236 Q450 232 484 206"/><path d="M386 272 Q438 290 468 332"/>
+  </g>
+  <g fill="#f06a93">
+    <circle cx="54" cy="126" r="13"/><circle cx="28" cy="206" r="13"/><circle cx="44" cy="332" r="13"/>
+    <circle cx="458" cy="126" r="13"/><circle cx="484" cy="206" r="13"/><circle cx="468" cy="332" r="13"/>
+  </g>
+  <!-- head -->
+  <ellipse cx="256" cy="268" rx="150" ry="125" fill="#ffc2d4"/>
+  <ellipse cx="256" cy="310" rx="110" ry="70" fill="#ffd9e5"/>
+  <!-- cheeks -->
+  <circle cx="170" cy="300" r="22" fill="#ff9db9" opacity=".75"/><circle cx="342" cy="300" r="22" fill="#ff9db9" opacity=".75"/>
+  <!-- eyes -->
+  <circle cx="199" cy="248" r="20" fill="#2a2233"/><circle cx="313" cy="248" r="20" fill="#2a2233"/>
+  <circle cx="206" cy="241" r="7" fill="#fff"/><circle cx="320" cy="241" r="7" fill="#fff"/>
+  <!-- smile -->
+  <path d="M212 306 Q256 348 300 306" fill="none" stroke="#2a2233" stroke-width="10" stroke-linecap="round"/>
+  <!-- nostrils -->
+  <circle cx="244" cy="280" r="3.5" fill="#d27a97"/><circle cx="268" cy="280" r="3.5" fill="#d27a97"/>
+  <!-- tiny feet -->
+  <ellipse cx="190" cy="392" rx="30" ry="16" fill="#ffc2d4"/><ellipse cx="322" cy="392" rx="30" ry="16" fill="#ffc2d4"/>
+</svg>

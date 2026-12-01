@@ -1,0 +1,5 @@
+# hadolint, run by CI. Warnings fail. DL3008: apt packages are not version-pinned (the base image is pinned by digest at
+# release and rebuilt weekly; a pinned apt version vanishes from the archive within weeks).
+failure-threshold: warning
+ignored:
+  - DL3008

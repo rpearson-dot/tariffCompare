@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>TariffCompare</Name>
+  <Repository>ghcr.io/rpearson-dot/tariffcompare:latest</Repository>
+  <Registry>https://github.com/rpearson-dot/tariffCompare/pkgs/container/tariffcompare</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/rpearson-dot/tariffCompare/issues</Support>
+  <Project>https://github.com/rpearson-dot/tariffCompare</Project>
+  <Overview>Tariff Compare: Don't pay an Axolotl. Compares gas and electricity tariffs on your real use. Reads your Octopus account once (the key is never saved), keeps tariffs from several suppliers, reads new ones from screenshots or PDFs, and ranks every option. Update it from the Docker tab: Check for updates, then apply update. Your tariffs live in the appdata folder and are kept.</Overview>
+  <Category>Tools: Other:</Category>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/rpearson-dot/tariffCompare/main/unraid/tariffcompare.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/rpearson-dot/tariffCompare/main/unraid/icon.png</Icon>
+  <ExtraParams>--user 99:100 --security-opt no-new-privileges --cap-drop ALL --read-only --tmpfs /tmp</ExtraParams>
+  <PostArgs/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Web port" Target="8000" Default="8000" Mode="tcp" Description="Where the page and API are served" Type="Port" Display="always" Required="true" Mask="false">8000</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tariffcompare" Mode="rw" Description="The tariff database and its backups" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tariffcompare</Config>
+  <Config Name="Access token" Target="TC_API_TOKEN" Default="" Mode="" Description="One shared token everyone types into the page. Make it long and random (openssl rand -hex 24)." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Anthropic API key" Target="TC_ANTHROPIC_API_KEY" Default="" Mode="" Description="Optional. Switches on reading tariffs from screenshots and PDFs. Set a spend cap on the key." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Reader model" Target="TC_ANTHROPIC_MODEL" Default="claude-sonnet-5-5" Mode="" Description="Optional. The model that reads screenshots." Type="Variable" Display="advanced" Required="false" Mask="false">claude-sonnet-5-5</Config>
+  <Config Name="Time zone" Target="TC_LOCAL_TZ" Default="Europe/London" Mode="" Description="The clock tariff hours are written in" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/London</Config>
+</Container>

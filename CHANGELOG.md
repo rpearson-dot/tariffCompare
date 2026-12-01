@@ -1,0 +1,11 @@
+# Changelog
+
+## [0.1.0]
+
+First release.
+
+- Compares electricity and gas tariffs on real use: a year of half-hourly readings from an Octopus account (the key is used once and never saved), or a yearly total typed in.
+- Every supplier can have many options (fixed terms, variable, Economy 7, time of use); each is its own record, ranked one against another, singly and as electricity-plus-gas bundles.
+- Imports every domestic Octopus product for a region. Reads other suppliers' tariffs from screenshots, PDFs or pasted text with a review screen before anything is saved.
+- A JSON API and file export of the tariff data (docs/tariff-api.md) for World Assistant to read.
+- Docker image for Unraid: non-root, signed, with SBOMs; updates through the Docker tab keep the data.

@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tariffcompare"
+version = "0.1.0"
+description = "Compare gas and electricity tariffs on real use"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Rob Pearson"}]
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "pydantic-settings>=2.4",
+  "httpx>=0.27",
+  # file upload for the screenshot reader
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+# E/F pyflakes+pycodestyle, I imports, B bugbear, UP upgrades, S bandit-style security, DTZ naive datetimes (the clock is UTC),
+# ASYNC, RUF
+select = ["E", "F", "I", "B", "UP", "S", "DTZ", "ASYNC", "RUF", "SIM", "C4", "PT"]
+ignore = ["E501"]  # the formatter wraps code; long docstrings and the page strings are left as written
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "PT018"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+data
+docs
+tests
+unraid
+scripts
+**/__pycache__
+.pytest_cache
+.ruff_cache
+*.egg-info
+.venv
+requirements-dev.lock
+requirements-ci-tools.*

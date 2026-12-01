@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install locked dev dependencies
+        run: pip install --require-hashes --no-deps -r requirements-dev.lock && pip install --no-deps -e .
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Test
+        run: |
+          set +e
+          python -m pytest -q -rfE 2>&1 | tee pytest.txt
+          status=${PIPESTATUS[0]}
+          grep -E "^(FAILED|ERROR) " pytest.txt | cut -c1-400 | sed 's/^/::error title=test::/'
+          exit "$status"
+
+  hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install the checking tools (hash-locked)
+        run: pip install --require-hashes --no-deps -r requirements-ci-tools.lock
+      - name: Bandit (medium or high findings fail)
+        run: bandit -q -r app scripts -ll
+      - name: No private names in the repository (the list is a secret; without it this does nothing)
+        env:
+          TC_PRIVATE_DENYLIST: ${{ secrets.TC_PRIVATE_DENYLIST }}
+        run: python scripts/check-private-names.py
+      - name: Known vulnerabilities in the locked dependencies (pip-audit)
+        run: |
+          for f in requirements.lock requirements-dev.lock requirements-ci-tools.lock; do
+            echo "== $f"; pip-audit -r "$f" --disable-pip --no-deps --progress-spinner off
+          done
+      - name: Dockerfile (hadolint)
+        run: docker run --rm -i -v "$PWD/.hadolint.yaml:/.hadolint.yaml:ro" ghcr.io/hadolint/hadolint:v2.15.1 hadolint - < Dockerfile
+      - name: The Unraid template is well-formed XML
+        run: python -c "import xml.etree.ElementTree as E; E.parse('unraid/tariffcompare.xml')"  # noqa: S314
+
+  image:
+    # Proves the image builds, runs unprivileged, is clean and has no fixable high or critical findings (no push).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: tariffcompare:ci
+      - name: Image starts, runs as 10001 and has no pip
+        run: |
+          docker run --rm --entrypoint python tariffcompare:ci -c "import app.main; print('imports ok')"
+          docker run --rm --entrypoint id tariffcompare:ci -u | grep -qx 10001
+          ! docker run --rm --entrypoint python tariffcompare:ci -c "import pip" 2>/dev/null
+      - name: Image hygiene (dockle)
+        run: |
+          docker save tariffcompare:ci -o "$RUNNER_TEMP/tc.tar"
+          docker run --rm -v "$RUNNER_TEMP/tc.tar:/tc.tar:ro" goodwithtech/dockle:v0.4.15 \
+            --input /tc.tar --exit-code 1 --exit-level warn -i CIS-DI-0005 -i DKL-DI-0005
+      - name: Scan the image as the release does (fixable high or critical findings fail)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: tariffcompare:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  stack:
+    # The image as Unraid runs it: as nobody (99:100) on a bind-mounted folder, token enforced, a tariff saved, then the
+    # container replaced by a fresh one on the same folder (what "apply update" does) and the data still there.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: tariffcompare:ci
+      - name: Run, save, replace the container, read it back
+        run: bash scripts/ci-stack.sh tariffcompare:ci
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high

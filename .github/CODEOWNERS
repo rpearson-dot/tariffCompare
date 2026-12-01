@@ -1,0 +1,7 @@
+* @rpearson-dot
+/.github/ @rpearson-dot
+/scripts/ @rpearson-dot
+/Dockerfile @rpearson-dot
+/requirements*.lock @rpearson-dot
+/app/auth.py @rpearson-dot
+/unraid/ @rpearson-dot
