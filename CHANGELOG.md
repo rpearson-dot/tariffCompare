@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.1]
 
 ### Changed
 - One region for the whole page. It was asked for separately on Compare, on the Tariffs filter and for the Octopus import; now setting it anywhere sets it everywhere, and it is remembered in the browser. Reading an Octopus account sets it too.
