@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3]
+
+### Changed
+- Release workflow and CodeQL/Scorecard actions updated to their latest versions (cosign-installer, sbom-action, docker/login-action, codeql-action, dependency-review-action). No change to the app.
+
 ## [0.1.2]
 
 ### Added
