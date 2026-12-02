@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tariffcompare"
-version = "0.1.0"
+version = "0.1.1"
 description = "Compare gas and electricity tariffs on real use"
 readme = "README.md"
 license = {text = "MIT"}

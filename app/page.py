@@ -136,6 +136,13 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
 });
 $('auth').onsubmit = ev => { ev.preventDefault(); TOKEN = $('token').value.trim(); try { localStorage.setItem('tc_token', TOKEN); } catch (e) {} guard(start)(); };
 
+// ---- one region for the whole page: set it anywhere, it is the default everywhere, and it is remembered -----------------
+function setRegion(r) {
+  for (const id of ['region', 'oRegion', 'fRegion']) $(id).value = r;
+  try { localStorage.setItem('tc_region', r); } catch (e) {}
+}
+for (const id of ['region', 'oRegion', 'fRegion']) $(id).addEventListener('change', ev => { if (ev.target.value) setRegion(ev.target.value); });
+
 // ---- start -------------------------------------------------------------------------------------------------------
 function opt(sel, value, text) { sel.append(h('option', { value }, text)); }
 async function start() {
@@ -149,7 +156,8 @@ async function start() {
     h('p', null, u.latest ? (u.newer ? 'A newer version is out: ' + u.latest + '. In Unraid open the Docker tab, choose "Check for updates", then "apply update" on Tariff Compare. Your tariffs are kept.'
       : 'This is the latest version (' + u.latest + ').') : 'Could not check for a newer version.'),
     h('p', { class: 'dim' }, 'The reader of screenshots is ' + (INFO.reader ? 'on.' : 'off: set TC_ANTHROPIC_API_KEY.')));
-  const m = $('region').value; if (!m) $('region').value = 'C';
+  let mine = ''; try { mine = localStorage.getItem('tc_region') || ''; } catch (e) {}
+  setRegion(INFO.regions[mine] ? mine : 'C');
   await loadTariffs();
 }
 async function loadTariffs() {
@@ -188,7 +196,7 @@ $('importFile').onchange = guard(async ev => { const f = ev.target.files[0]; if 
 $('fetch').onclick = guard(async () => {
   say('Reading your meters and a year of use: this can take a minute...');
   const r = await api('/octopus/account', { method: 'POST', json: { account: $('acct').value.trim(), api_key: $('akey').value.trim() } });
-  $('akey').value = ''; USAGE = r.usage_id; if (r.region) $('region').value = r.region; $('smart').checked = r.smart_meter; $('forget').hidden = false;
+  $('akey').value = ''; USAGE = r.usage_id; if (r.region) setRegion(r.region); $('smart').checked = r.smart_meter; $('forget').hidden = false;
   const kwh = Object.entries(r.kwh_a_year).map(([f, v]) => f + ' about ' + v + ' kWh a year').join(', ');
   $('fetched').textContent = 'Read ' + kwh + ' (' + Object.entries(r.days).map(([f, d]) => d + ' days of ' + f).join(', ') + '). Tariff codes: ' + Object.values(r.tariff_codes).join(', ') + '.';
   for (const [f, id] of Object.entries(r.current_tariff_ids)) if (id) $(f === 'gas' ? 'curG' : 'curE').value = id;

@@ -108,3 +108,9 @@ def test_account_key_and_readings_never_reach_disk_or_logs(client, monkeypatch, 
         if p.is_file():
             blob = p.read_bytes()
             assert key.encode() not in blob and b"A-1234ABCD" not in blob
+
+
+def test_page_has_one_region_shared_by_every_selector(client):
+    js = client.get("/static/app.js").text
+    assert "function setRegion" in js and js.count("tc_region") == 2
+    assert "setRegion(r.region)" in js  # reading an account sets it too
