@@ -97,6 +97,8 @@ input, select, textarea, button { font: inherit; color: inherit; background: var
 textarea { width: 100%; } button { cursor: pointer; background: var(--card); } button.primary { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
 button.danger { color: var(--bad); } button:disabled { opacity: .5; cursor: default; }
 .tag { font-style: italic; color: var(--dim); font-size: 13px; }
+.stamp { float: right; margin: 0 0 8px 12px; transform: rotate(-9deg); opacity: .88; mix-blend-mode: multiply; pointer-events: none; }
+@media (prefers-color-scheme: dark) { .stamp { mix-blend-mode: normal; opacity: .8; } }
 .dim { color: var(--dim); font-size: 13px; } .msg { padding: 8px 12px; border-radius: 8px; background: var(--chip); } .msg.bad { color: var(--bad); }
 table { width: 100%; border-collapse: collapse; } th { text-align: left; font-size: 12px; color: var(--dim); } th, td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; } .scroll { overflow-x: auto; }
@@ -213,7 +215,7 @@ $('go').onclick = guard(async () => {
 const name = s => s ? s.supplier + ' - ' + s.name : '';
 function savingCell(v) { return h('td', { class: 'n ' + (v == null ? '' : v > 0 ? 'good' : 'bad') }, v == null ? '' : (v > 0 ? 'save ' : 'costs ') + gbp(Math.abs(v))); }
 function draw(r) {
-  const out = $('results'); out.replaceChildren();
+  const out = $('results'); out.replaceChildren(h('img', { class: 'stamp', src: '/static/stamp.svg', alt: 'Goat Compared', width: 150, height: 150 }));
   if (r.assumptions.length) out.append(h('div', { class: 'card' }, h('h2', null, 'What this assumes'), h('ul', { class: 'flat' }, r.assumptions.map(a => h('li', null, a)))));
   if (r.current_pounds != null) out.append(h('div', { class: 'card' }, h('h2', null, 'What you pay now'), h('p', null, gbp(r.current_pounds) + ' a year at these prices, including VAT.')));
   const bt = h('table', null, h('tr', null, ...['Electricity', 'Gas', 'A year', 'Against now'].map(x => h('th', null, x))));
