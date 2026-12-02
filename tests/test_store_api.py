@@ -114,3 +114,9 @@ def test_page_has_one_region_shared_by_every_selector(client):
     js = client.get("/static/app.js").text
     assert "function setRegion" in js and js.count("tc_region") == 2
     assert "setRegion(r.region)" in js  # reading an account sets it too
+
+
+def test_stamp_is_served_and_shown_on_results(client):
+    r = client.get("/static/stamp.svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and "<script" not in r.text
+    assert "/static/stamp.svg" in client.get("/static/app.js").text

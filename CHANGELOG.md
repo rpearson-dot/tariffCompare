@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2]
+
+### Added
+- A "Goat Compared" stamp on the comparison results.
+
 ## [0.1.1]
 
 ### Changed
