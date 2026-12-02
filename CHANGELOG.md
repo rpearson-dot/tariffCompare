@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.2]
 
 ### Added
 - A "Goat Compared" stamp on the comparison results.
