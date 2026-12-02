@@ -71,6 +71,14 @@ async def icon() -> Response:
     return Response(ICON, media_type="image/svg+xml")
 
 
+STAMP = (Path(__file__).parent / "static" / "stamp.svg").read_bytes()
+
+
+@app.get("/static/stamp.svg", include_in_schema=False)
+async def stamp() -> Response:
+    return Response(STAMP, media_type="image/svg+xml")
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon() -> Response:
     return Response(ICON, media_type="image/svg+xml")
