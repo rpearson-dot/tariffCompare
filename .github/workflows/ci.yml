@@ -113,8 +113,18 @@ jobs:
           push: false
           load: true
           tags: tariffcompare:ci
-      - name: Run, save, replace the container, read it back
+      - name: Run, save, replace the container, read it back, then the ZAP security scan
+        env:
+          ZAP_OUT: ${{ runner.temp }}/zap
         run: bash scripts/ci-stack.sh tariffcompare:ci
+      - name: Keep the ZAP report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: ${{ runner.temp }}/zap
+          if-no-files-found: ignore
+          retention-days: 14
 
   secrets:
     runs-on: ubuntu-24.04

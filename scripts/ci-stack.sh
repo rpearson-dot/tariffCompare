@@ -29,4 +29,16 @@ docker rm -f tc-ci >/dev/null
 start
 api http://127.0.0.1:18000/api/v1/tariffs | grep -q '"supplier":"CI"'
 sudo ls "$DIR" | grep -q tariffs.db
+
+# Security scan of the running page and API (OWASP ZAP baseline: spider and passive rules, no attacks). A High alert, or a
+# scan that saw almost nothing, fails; the rest are warnings and in the job summary (scripts/zap-verdict.py).
+ZAP_OUT="${ZAP_OUT:-$DIR-zap}"; mkdir -p "$ZAP_OUT"; chmod 777 "$ZAP_OUT"
+cp scripts/zap-hook.py "$ZAP_OUT/zap-hook.py"
+docker run --rm --network host -v "$ZAP_OUT:/zap/wrk:rw" -e ZAP_SEED_TOKEN=ci-token -e ZAP_SEED_PATHS="/health,/api/v1/tariffs" \
+  ghcr.io/zaproxy/zaproxy:2.17.1 zap-baseline.py -t http://127.0.0.1:18000/ -m 2 -T 8 -I -r zap.html -J zap.json \
+  --hook=/zap/wrk/zap-hook.py \
+  -z "-config replacer.full_list(0).description=token -config replacer.full_list(0).enabled=true \
+-config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Authorization \
+-config replacer.full_list(0).replacement=Bearer\ ci-token" >"$ZAP_OUT/zap.log" 2>&1 || { tail -40 "$ZAP_OUT/zap.log"; exit 1; }
+python3 scripts/zap-verdict.py "$ZAP_OUT" 3
 echo "stack ok"
