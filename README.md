@@ -21,3 +21,10 @@ TC_DATA_DIR=./data TC_API_TOKEN=dev uvicorn app.main:app
 ```
 
 Times are UTC throughout; tariff hours are read on the `TC_LOCAL_TZ` wall clock (Europe/London).
+
+## Releasing
+In the pull request to be released, run `scripts/bump-version.sh X.Y.Z`: it sets `pyproject.toml`'s version and moves the
+`## [Unreleased]` entries under `## [X.Y.Z] - today`. Merge it, then Actions > Release > Run workflow with the version. The
+release gate (`scripts/release-gate.sh`) refuses unless the commit is the tip of `main`, the version is new, the files say that
+version and CI passed; when `main` has exactly the pull request's files, the pull request's green checks count, so CI does not
+run again before the release.
