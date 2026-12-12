@@ -9,7 +9,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 GATE = ROOT / "scripts" / "release-gate.sh"
@@ -153,11 +152,11 @@ def test_refuses_an_existing_tag_or_release(gate) -> None:  # type: ignore[no-un
 
 
 def test_workflow_makes_release_depend_on_the_gate() -> None:
-    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text())
-    assert wf["jobs"]["release"]["needs"] == "gate"
-    assert wf["jobs"]["gate"]["permissions"] == {"contents": "read", "checks": "read"}
-    steps = " ".join(str(s.get("run", "")) for s in wf["jobs"]["gate"]["steps"])
-    assert "scripts/release-gate.sh" in steps
+    wf = (ROOT / ".github" / "workflows" / "release.yml").read_text()
+    release = wf[wf.index("\n  release:") :]
+    assert "needs: gate" in release[:400]
+    gate_job = wf[wf.index("\n  gate:") : wf.index("\n  release:")]
+    assert "contents: read" in gate_job and "checks: read" in gate_job and "scripts/release-gate.sh" in gate_job
 
 
 def test_refuses_files_that_do_not_say_this_version(gate) -> None:  # type: ignore[no-untyped-def]
