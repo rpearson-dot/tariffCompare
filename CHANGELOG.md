@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-12
+
 ### Changed
 - **Faster, safer releases, as in World Assistant.** `scripts/bump-version.sh X.Y.Z` sets the version in the pull request being released; the release gate counts that pull request's green checks when `main` has exactly its files, instead of waiting for CI to run again. CodeQL updated to its latest version, now the same for every CodeQL step.
 
