@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-12
+
+### Security
+- **A security scan of the running app in CI**: OWASP ZAP's baseline scan (spider and passive rules, no attacks) against the page and the API, signed in. A High alert, or a scan that reached almost nothing, fails the build; the rest are listed in the job summary and the report is kept.
+
 ## [0.1.4] - 2026-12-12
 
 ### Changed
