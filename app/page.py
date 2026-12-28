@@ -28,7 +28,13 @@ HTML = """<!doctype html>
       <label class="tick"><input type="checkbox" id="e7"> Economy 7 meter</label>
     </div></div>
   <div class="card"><h2>Your use</h2>
-    <details open><summary>From an Octopus account</summary>
+    <details open><summary>From your bill</summary>
+      <p class="dim">Give the bill's PDF: its comparison QR codes give your yearly use, region and supplier, and its "About your tariff" boxes the prices you pay, to compare against. Or paste the QR codes' text (your phone's camera shows it), one a line. Nothing from the bill is kept, and its tariffs do not join your list (it may be another house's).</p>
+      <div class="row"><label>Bill (PDF) <input id="billFile" type="file" accept="application/pdf"></label>
+      <label>Or the codes' text <textarea id="billText" rows="2"></textarea></label>
+      <button id="readBill" type="button">Read the bill</button></div>
+      <div id="billOut"></div></details>
+    <details><summary>From an Octopus account</summary>
       <p class="dim">The key is used once to read your meters and a year of readings, then forgotten. The readings stay in memory for a short while and are never saved.</p>
       <div class="row"><label>Account number <input id="acct" placeholder="A-1234ABCD" autocomplete="off"></label>
       <label>API key <input id="akey" type="password" autocomplete="off"></label>
@@ -116,7 +122,7 @@ const h = (tag, attrs, ...kids) => { const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); }
   for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c))); return e; };
 let TOKEN = ''; try { TOKEN = localStorage.getItem('tc_token') || ''; } catch (e) {}
-let INFO = null, ALL = [], USAGE = null;
+let INFO = null, ALL = [], USAGE = null, BILL = null;
 const gbp = n => (n < 0 ? '-£' : '£') + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const say = (t, bad) => { const m = $('msg'); m.hidden = !t; m.textContent = t || ''; m.className = 'msg' + (bad ? ' bad' : ''); };
 
@@ -203,6 +209,27 @@ $('fetch').onclick = guard(async () => {
   $('fetched').textContent = 'Read ' + kwh + ' (' + Object.entries(r.days).map(([f, d]) => d + ' days of ' + f).join(', ') + '). Tariff codes: ' + Object.values(r.tariff_codes).join(', ') + '.';
   for (const [f, id] of Object.entries(r.current_tariff_ids)) if (id) $(f === 'gas' ? 'curG' : 'curE').value = id;
   say(r.problems.length ? r.problems.join('; ') : ''); });
+$('readBill').onclick = guard(async () => {
+  const fd = new FormData(); if ($('billFile').files[0]) fd.append('file', $('billFile').files[0]); fd.append('text', $('billText').value);
+  say('Reading the bill...');
+  const r = await api('/bill', { method: 'POST', body: fd }); const b = r.bill; say('');
+  if (b.region) setRegion(b.region);
+  USAGE = null; $('forget').hidden = true; $('fetched').textContent = ''; $('smart').checked = false;
+  const e = b.fuels.electricity || {}, g = b.fuels.gas || {};
+  $('ekwh').value = e.kwh ? Math.round(e.kwh) : ''; $('gkwh').value = g.kwh ? Math.round(g.kwh) : '';
+  $('e7').checked = e.meter === 'economy7'; if (e.meter === 'economy7' && $('eshare').value === '') $('eshare').value = 0.42;
+  const pay = e.payment || g.payment; if (pay) $('payment').value = pay;
+  const out = $('billOut'); out.replaceChildren();
+  const line = (f, x) => x.tariff || x.kwh ? h('li', null, f + ': ' + (x.tariff || '') + (x.kwh ? ', ' + Math.round(x.kwh) + ' kWh a year' : '')
+    + (x.unit_p ? ', ' + x.unit_p + 'p/kWh' : '') + (x.day_p ? ', ' + x.day_p + 'p day / ' + x.night_p + 'p night' : '') + (x.standing_p ? ', ' + x.standing_p + 'p a day' : '')
+    + (x.unit_p || x.day_p ? (x.includes_vat ? ' (with VAT)' : ' (before VAT)') : '')) : null;
+  out.append(h('p', null, (b.supplier || 'Your supplier') + (b.region ? ', region ' + b.region + ' (' + (INFO.regions[b.region] || '') + ')' : '') + '. Yearly use is filled in below, under Or type a yearly total.'),
+    h('ul', { class: 'flat' }, line('Electricity', e), line('Gas', g)));
+  for (const w of b.warnings) out.append(h('p', { class: 'bad' }, w));
+  BILL = r.tariffs.length ? Object.fromEntries(r.tariffs.map(t => [t.fuel, t])) : null;
+  if (BILL) { const off = h('button', { type: 'button' }, 'Stop comparing against this bill'); off.onclick = () => { BILL = null; out.replaceChildren(); };
+    out.append(h('p', null, 'Compare now counts these as what you are on (they are not saved), unless you pick tariffs below.'), off); }
+  $('ekwh').closest('details').open = true; });
 $('forget').onclick = guard(async () => { if (USAGE) await api('/usage/' + USAGE, { method: 'DELETE' }); USAGE = null; $('forget').hidden = true; $('fetched').textContent = ''; });
 $('go').onclick = guard(async () => {
   const body = { region: $('region').value, payment: $('payment').value, economy7: $('e7').checked, current: {} };
@@ -211,6 +238,7 @@ $('go').onclick = guard(async () => {
     if ($('ekwh').value) body.annual.electricity = { kwh: +$('ekwh').value, off_peak_share: $('eshare').value === '' ? null : +$('eshare').value };
     if ($('gkwh').value) body.annual.gas = { kwh: +$('gkwh').value }; }
   if ($('curE').value) body.current.electricity = +$('curE').value; if ($('curG').value) body.current.gas = +$('curG').value;
+  if (BILL) { body.current_tariffs = {}; for (const [f, t] of Object.entries(BILL)) if (!body.current[f]) body.current_tariffs[f] = t; }
   draw(await api('/compare', { method: 'POST', json: body })); });
 const name = s => s ? s.supplier + ' - ' + s.name : '';
 function savingCell(v) { return h('td', { class: 'n ' + (v == null ? '' : v > 0 ? 'good' : 'bad') }, v == null ? '' : (v > 0 ? 'save ' : 'costs ') + gbp(Math.abs(v))); }

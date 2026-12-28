@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+### Added
+- **From your bill** on the Compare page (`POST /api/v1/bill`): give the bill's PDF, or paste the text of its comparison QR codes. The codes, which every supplier must print, give the yearly use for each fuel, the supplier and, from the meter number, the region; the bill's "About your tariff" boxes give the tariff, payment method, unit rate (or day and night rates), standing charge and exit fee. Yearly use, region, payment and Economy 7 are filled in, and Compare counts the bill's tariffs as what you are on now. Read without the model, and nothing from the bill is kept: its tariffs are compared against but never saved, as the bill may be another house's (`current_tariffs` in `POST /api/v1/compare`).
+
 ## [0.1.5] - 2026-12-12
 
 ### Security

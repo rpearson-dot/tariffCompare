@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tariffcompare"
-version = "0.1.5"
+version = "0.2.0"
 description = "Compare gas and electricity tariffs on real use"
 readme = "README.md"
 license = {text = "MIT"}
@@ -17,6 +17,10 @@ dependencies = [
   "httpx>=0.27",
   # file upload for the screenshot reader
   "python-multipart>=0.0.9",
+  # a bill's PDF: its pages drawn (pypdfium2, into numpy) and its comparison QR codes read (zxing-cpp)
+  "numpy>=2.3",
+  "pypdfium2>=5.0",
+  "zxing-cpp>=3.0",
 ]
 
 [project.optional-dependencies]

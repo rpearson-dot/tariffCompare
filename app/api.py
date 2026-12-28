@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 
+from app import bill as bills
 from app import extract, octopus, sanity, store, updates, usage
 from app.auth import require_token
 from app.config import get_settings, version
@@ -157,6 +159,25 @@ async def read_tariffs(
     return {"drafts": [d.as_dict() for d in drafts]}
 
 
+@router.post("/bill")
+async def read_bill(file: UploadFile | None = File(None), text: str = Form("")) -> dict[str, Any]:
+    """Your bill (its PDF, or its QR codes' text pasted): its region, yearly use and payment method for the comparison, and
+    its tariffs, to compare against (POST /compare with current_tariffs). Nothing is kept."""
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    data = await file.read(limit + 1) if file is not None else None
+    if data is not None and len(data) > limit:
+        raise HTTPException(413, f"that file is over {get_settings().max_upload_mb} MB")
+    if not data and not text.strip():
+        raise HTTPException(422, "give the bill: its PDF, a photo of its QR code, or the codes' text")
+    try:
+        b = await run_in_threadpool(bills.bill, data or None, text[:20_000])
+    except bills.BillError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if not b.fuels:
+        raise HTTPException(422, "no comparison QR code or tariff details were found on that")
+    return {"bill": b.as_dict(), "tariffs": bills.tariffs(b)}
+
+
 @router.post("/extract/check")
 def check_draft(t: TariffIn) -> dict[str, Any]:
     """The warnings for a tariff as it now stands (the review screen asks after each edit)."""
@@ -261,6 +282,9 @@ class CompareIn(BaseModel):
     smart_meter: bool | None = None
     economy7: bool = False
     current: dict[Fuel, int | None] = Field(default_factory=dict)
+    # What you are on now given in full (a bill's tariffs): priced as yours and never saved, so another house's tariffs
+    # do not join the list of offers
+    current_tariffs: dict[Fuel, TariffIn] = Field(default_factory=dict)
 
 
 def _quote(q: Quote, current: Quote | None) -> dict[str, Any]:
@@ -338,6 +362,12 @@ def compare_now(b: CompareIn) -> dict[str, Any]:
             if t is None or t.fuel != fuel:
                 raise HTTPException(422, f"the current {fuel} tariff is not in the list")
             current[fuel] = t
+    stamp = datetime.now(UTC)
+    for n, (fuel, ti) in enumerate(b.current_tariffs.items(), 1):
+        if fuel in usages:
+            if ti.fuel != fuel:
+                raise HTTPException(422, f"the current {fuel} tariff given is for {ti.fuel}")
+            current[fuel] = Tariff(**ti.model_dump(), id=-n, created_at=stamp, updated_at=stamp)
     home = Home(
         region=region,
         payment=b.payment,

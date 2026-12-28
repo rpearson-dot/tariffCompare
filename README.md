@@ -4,6 +4,7 @@
 
 **Don't pay an Axolotl.** Compare gas and electricity tariffs on your real use.
 
+- Reads your bill's PDF: its comparison QR codes give yearly use, region and supplier, its "About your tariff" boxes the prices to compare against. Nothing from the bill is kept.
 - Reads a year of half-hourly use from an Octopus account (the key is used once, never saved) or takes a yearly total.
 - Keeps tariffs from many suppliers, several options each: fixed terms, variable, Economy 7, time of use.
 - Imports Octopus's products for your region; reads other suppliers' tariffs from a screenshot, PDF or pasted text, with a review screen before saving.
