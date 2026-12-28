@@ -182,7 +182,13 @@ async def products(
         pages = 0
         while path and pages < 10:
             data = await _get(c, path, params=params)
-            out += [p for p in data.get("results", []) if not p.get("available_to") and p.get("is_prepay") is not True]
+            out += [
+                p
+                for p in data.get("results", [])
+                if not p.get("available_to")
+                and p.get("is_prepay") is not True
+                and str(p.get("direction") or "IMPORT").upper() == "IMPORT"
+            ]  # export tariffs pay you: not supply
             nxt = data.get("next")
             path, params = (
                 (

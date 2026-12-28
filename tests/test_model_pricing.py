@@ -79,6 +79,9 @@ def test_compare_ranks_many_options_per_supplier_and_skips_ineligible():
     saved(name="Dear", rates=[{"pence_per_kwh": 30}])
     saved(name="Other region", region="A", rates=[{"pence_per_kwh": 1}])
     saved(name="Expired", valid_to=date(2020, 1, 1), rates=[{"pence_per_kwh": 1}])
+    saved(name="Zero Bills Import", rates=[{"pence_per_kwh": 0}], standing_charge_p_day=0)
+    saved(name="Agile Outgoing", rates=[{"pence_per_kwh": 15}])
+    saved(name="Smart Export Guarantee", rates=[{"pence_per_kwh": 4}])
     saved(name="Gas fixed", fuel="gas", rates=[{"pence_per_kwh": 6}], standing_charge_p_day=30)
     saved(name="Gas dual", fuel="gas", requires_dual_fuel=True, supplier="Zed", rates=[{"pence_per_kwh": 4}])
     ts = store.list_tariffs()
@@ -92,6 +95,8 @@ def test_compare_ranks_many_options_per_supplier_and_skips_ineligible():
     assert names == ["Cheap", "Dear"]
     reasons = {t.name: why for t, why in c.by_fuel["electricity"].skipped}
     assert reasons["Other region"] == "a different region" and reasons["Expired"] == "no longer on sale"
+    assert reasons["Zero Bills Import"].startswith("free") and reasons["Agile Outgoing"].startswith("an export tariff")
+    assert reasons["Smart Export Guarantee"].startswith("an export tariff")
     # the cheapest gas needs electricity from the same supplier, so it is not paired with Acme electricity
     assert all(b.gas.tariff.name != "Gas dual" for b in c.bundles if b.electricity)
     assert c.bundles[0].annual_pounds <= c.bundles[-1].annual_pounds
