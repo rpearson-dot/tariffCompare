@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+### Fixed
+- Comparisons no longer list export tariffs (Outgoing, Export, Smart Export Guarantee: they pay for electricity sent out) or free tariffs (no unit rate or standing charge, such as Zero Bills or Power Pack, which come with a home or equipment from the supplier). Both are shown among those skipped, with why. Octopus's export products are no longer imported.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

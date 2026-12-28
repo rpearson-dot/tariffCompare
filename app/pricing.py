@@ -5,6 +5,7 @@ same footing). Readings are kept in UTC; a tariff's cheap hours are read on the 
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -159,8 +160,15 @@ class Home:
     economy7: bool = False  # a two-rate meter (needed for an Economy 7 tariff)
 
 
+EXPORT = re.compile(r"\b(export|outgoing)\b", re.IGNORECASE)
+
+
 def eligible(tariff: Tariff, home: Home, today: datetime | None = None) -> str | None:
     """Why this home cannot have the tariff, or None when it can (eligibility in words is shown, not judged)."""
+    if EXPORT.search(tariff.name):
+        return "an export tariff: it pays for electricity sent out, it does not supply you"
+    if tariff.standing_charge_p_day == 0 and all(r.pence_per_kwh == 0 for r in tariff.rates):
+        return "free: it comes with a home or equipment bought from the supplier"
     if tariff.region and tariff.region != home.region:
         return "a different region"
     if tariff.payment != home.payment:
