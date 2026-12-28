@@ -21,7 +21,7 @@
   <Requires/>
   <Config Name="Web port" Target="8000" Default="8000" Mode="tcp" Description="Where the page and API are served" Type="Port" Display="always" Required="true" Mask="false">8000</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tariffcompare" Mode="rw" Description="The tariff database and its backups" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tariffcompare</Config>
-  <Config Name="Access token" Target="TC_API_TOKEN" Default="" Mode="" Description="One shared token everyone types into the page. Make it long and random (openssl rand -hex 24)." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Access token" Target="TC_API_TOKEN" Default="" Mode="" Description="One shared token everyone types into the page. Make it long and random: Make a token on the page, or openssl rand -hex 24." Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="Anthropic API key" Target="TC_ANTHROPIC_API_KEY" Default="" Mode="" Description="Optional. Switches on reading tariffs from screenshots and PDFs. Set a spend cap on the key." Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="Reader model" Target="TC_ANTHROPIC_MODEL" Default="claude-sonnet-5-5" Mode="" Description="Optional. The model that reads screenshots." Type="Variable" Display="advanced" Required="false" Mask="false">claude-sonnet-5-5</Config>
   <Config Name="Time zone" Target="TC_LOCAL_TZ" Default="Europe/London" Mode="" Description="The clock tariff hours are written in" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/London</Config>

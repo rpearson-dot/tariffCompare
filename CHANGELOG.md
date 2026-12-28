@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-28
+
+### Added
+- **Make a token** (next to the Token box, and on Settings): a new random token, made in the browser and never sent, with Copy, and where to put it (the container's Access token, and World Assistant's tariffcompare_token).
+
 ## [0.2.1] - 2026-12-28
 
 ### Fixed
