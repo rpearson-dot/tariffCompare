@@ -15,7 +15,7 @@ HTML = """<!doctype html>
 <nav id="tabs"><button data-t="compare" class="on">Compare</button><button data-t="tariffs">Tariffs</button>
 <button data-t="add">Add tariffs</button><button data-t="settings">Settings</button></nav>
 <form id="auth" class="inline"><input id="token" type="password" placeholder="Token" autocomplete="current-password" aria-label="Token">
-<button class="primary">Use</button></form></header>
+<button class="primary">Use</button><button type="button" id="newtok">Make a token</button></form></header>
 <main>
 <p id="msg" role="status" class="msg" hidden></p>
 
@@ -78,6 +78,14 @@ HTML = """<!doctype html>
 </section>
 
 <section id="settings" hidden>
+  <div class="card"><h2>Token</h2>
+    <p class="dim">One token guards this page and its API. Make one here (it is made in your browser and never sent), then
+    put it in the container's <b>TC_API_TOKEN</b> (on Unraid: Docker, TariffCompare, Edit, <b>Access token</b>) and apply. Give
+    the same token to anything that uses Tariff Compare (World Assistant: Settings, Modules, Tariff comparison,
+    tariffcompare_token), and type it in the Token box above. A new token replaces the old one everywhere.</p>
+    <div class="inline"><input id="tokout" readonly size="40" aria-label="New token" placeholder="Press Make a token">
+    <button type="button" id="tokmake">Make a token</button><button type="button" id="tokcopy" disabled>Copy</button></div>
+    <p id="tokmsg" class="dim" role="status"></p></div>
   <div class="card"><h2>This copy</h2><div id="about"></div></div>
   <div class="card"><h2>Regions</h2><div id="regions" class="dim"></div></div>
 </section>
@@ -302,5 +310,14 @@ function draftCard(d) {
     h('button', { class: 'primary', type: 'button', onclick: guard(() => card.save()) }, 'Save'), status));
   return card;
 }
+function makeToken() {  // 32 random bytes as hex, made here, never sent anywhere
+  const b = new Uint8Array(32); crypto.getRandomValues(b);
+  $('tokout').value = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); $('tokcopy').disabled = false;
+  $('tokmsg').textContent = 'Copy it into the Access token (TC_API_TOKEN) and apply, then into anything that uses Tariff Compare.'; }
+$('tokmake').onclick = makeToken;
+$('newtok').onclick = () => { document.querySelector('#tabs button[data-t="settings"]').click(); makeToken(); $('tokout').focus(); };
+$('tokcopy').onclick = async () => { const v = $('tokout').value; if (!v) return;
+  try { await navigator.clipboard.writeText(v); $('tokmsg').textContent = 'Copied.'; }
+  catch (e) { $('tokout').select(); $('tokmsg').textContent = 'Copying is blocked here (it needs https): it is selected, press Ctrl+C.'; } };
 if (TOKEN) { $('token').value = TOKEN; guard(start)(); } else say('Enter the token to begin.');
 """
