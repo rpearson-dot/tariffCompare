@@ -131,3 +131,12 @@ def test_the_api_reads_a_bill(client) -> None:  # type: ignore[no-untyped-def]
     assert r.status_code == 200, r.text
     assert r.json()["bill"]["region"] == "E" and len(r.json()["tariffs"]) == 2
     assert client.post("/api/v1/bill", data={"text": "hello"}).status_code == 422
+    # compared against, not saved: the bill may be another house's
+    before = len(client.get("/api/v1/tariffs").json()["tariffs"])
+    ts = {t["fuel"]: t for t in r.json()["tariffs"]}
+    c = client.post("/api/v1/compare", json={"region": "E", "payment": "standard_credit", "smart_meter": False,
+                                              "annual": {"electricity": {"kwh": 2701}, "gas": {"kwh": 14814}}, "current_tariffs": ts})  # fmt: skip
+    assert c.status_code == 200, c.text
+    expect = 2701 * 27.044 / 100 + 365 * 65.994 / 100 + 14814 * 7.929 / 100 + 365 * 35.712 / 100
+    assert abs(c.json()["current_pounds"] - expect * 1.05) < 15  # before VAT on the bill: VAT added
+    assert len(client.get("/api/v1/tariffs").json()["tariffs"]) == before

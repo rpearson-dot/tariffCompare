@@ -9,8 +9,8 @@ The QR code (one per fuel) is a line of comma-separated fields, as the supply li
 e.g. "B1 1AA,EDF ()/,Standard Variable,,Varying,,1412345678901,,2701,,19112026-19112027". A supplier is written
 "Brand (Registered name)". The region comes from the MPAN: its first two digits are the distribution area.
 
-Nothing read here is kept: the postcode and meter numbers go back to the page, and only the tariffs you choose to save
-are stored.
+Nothing read here is kept: the postcode and meter numbers go back to the page, and the bill's tariffs are compared
+against without being saved (the bill may be another house's, and its tariffs are not offers).
 """
 
 from __future__ import annotations
@@ -217,7 +217,8 @@ def bill(data: bytes | None = None, text: str = "") -> Bill:
 
 
 def tariffs(b: Bill) -> list[dict[str, Any]]:
-    """The bill's tariffs, ready to save as your current ones (TariffIn's shape)."""
+    """The bill's tariffs (TariffIn's shape), to compare against as what that house is on now: given in full to /compare,
+    never saved, as the bill may be another house's."""
     out = []
     for fuel, f in b.fuels.items():
         if not f.get("unit_p") and not f.get("day_p"):

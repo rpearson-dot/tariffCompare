@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -160,8 +161,8 @@ async def read_tariffs(
 
 @router.post("/bill")
 async def read_bill(file: UploadFile | None = File(None), text: str = Form("")) -> dict[str, Any]:
-    """Your bill (its PDF, or a photo or screenshot of its QR code; or the codes' text pasted): its region, yearly use and
-    payment method for the comparison, and its tariffs, ready to save as your current ones. Nothing is kept."""
+    """Your bill (its PDF, or its QR codes' text pasted): its region, yearly use and payment method for the comparison, and
+    its tariffs, to compare against (POST /compare with current_tariffs). Nothing is kept."""
     limit = get_settings().max_upload_mb * 1024 * 1024
     data = await file.read(limit + 1) if file is not None else None
     if data is not None and len(data) > limit:
@@ -281,6 +282,9 @@ class CompareIn(BaseModel):
     smart_meter: bool | None = None
     economy7: bool = False
     current: dict[Fuel, int | None] = Field(default_factory=dict)
+    # What you are on now given in full (a bill's tariffs): priced as yours and never saved, so another house's tariffs
+    # do not join the list of offers
+    current_tariffs: dict[Fuel, TariffIn] = Field(default_factory=dict)
 
 
 def _quote(q: Quote, current: Quote | None) -> dict[str, Any]:
@@ -358,6 +362,12 @@ def compare_now(b: CompareIn) -> dict[str, Any]:
             if t is None or t.fuel != fuel:
                 raise HTTPException(422, f"the current {fuel} tariff is not in the list")
             current[fuel] = t
+    stamp = datetime.now(UTC)
+    for n, (fuel, ti) in enumerate(b.current_tariffs.items(), 1):
+        if fuel in usages:
+            if ti.fuel != fuel:
+                raise HTTPException(422, f"the current {fuel} tariff given is for {ti.fuel}")
+            current[fuel] = Tariff(**ti.model_dump(), id=-n, created_at=stamp, updated_at=stamp)
     home = Home(
         region=region,
         payment=b.payment,
