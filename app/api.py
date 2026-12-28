@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 
+from app import bill as bills
 from app import extract, octopus, sanity, store, updates, usage
 from app.auth import require_token
 from app.config import get_settings, version
@@ -155,6 +156,25 @@ async def read_tariffs(
     except extract.ReaderError as exc:
         raise HTTPException(422, str(exc)) from exc
     return {"drafts": [d.as_dict() for d in drafts]}
+
+
+@router.post("/bill")
+async def read_bill(file: UploadFile | None = File(None), text: str = Form("")) -> dict[str, Any]:
+    """Your bill (its PDF, or a photo or screenshot of its QR code; or the codes' text pasted): its region, yearly use and
+    payment method for the comparison, and its tariffs, ready to save as your current ones. Nothing is kept."""
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    data = await file.read(limit + 1) if file is not None else None
+    if data is not None and len(data) > limit:
+        raise HTTPException(413, f"that file is over {get_settings().max_upload_mb} MB")
+    if not data and not text.strip():
+        raise HTTPException(422, "give the bill: its PDF, a photo of its QR code, or the codes' text")
+    try:
+        b = await run_in_threadpool(bills.bill, data or None, text[:20_000])
+    except bills.BillError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if not b.fuels:
+        raise HTTPException(422, "no comparison QR code or tariff details were found on that")
+    return {"bill": b.as_dict(), "tariffs": bills.tariffs(b)}
 
 
 @router.post("/extract/check")

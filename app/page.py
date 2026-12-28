@@ -28,7 +28,13 @@ HTML = """<!doctype html>
       <label class="tick"><input type="checkbox" id="e7"> Economy 7 meter</label>
     </div></div>
   <div class="card"><h2>Your use</h2>
-    <details open><summary>From an Octopus account</summary>
+    <details open><summary>From your bill</summary>
+      <p class="dim">Give the bill's PDF: its comparison QR codes give your yearly use, region and supplier, and its "About your tariff" boxes your prices, to save as what you are on now. Or paste the QR codes' text (your phone's camera shows it), one a line. Nothing from the bill is kept unless you save its tariffs.</p>
+      <div class="row"><label>Bill (PDF) <input id="billFile" type="file" accept="application/pdf"></label>
+      <label>Or the codes' text <textarea id="billText" rows="2"></textarea></label>
+      <button id="readBill" type="button">Read the bill</button></div>
+      <div id="billOut"></div></details>
+    <details><summary>From an Octopus account</summary>
       <p class="dim">The key is used once to read your meters and a year of readings, then forgotten. The readings stay in memory for a short while and are never saved.</p>
       <div class="row"><label>Account number <input id="acct" placeholder="A-1234ABCD" autocomplete="off"></label>
       <label>API key <input id="akey" type="password" autocomplete="off"></label>
@@ -203,6 +209,29 @@ $('fetch').onclick = guard(async () => {
   $('fetched').textContent = 'Read ' + kwh + ' (' + Object.entries(r.days).map(([f, d]) => d + ' days of ' + f).join(', ') + '). Tariff codes: ' + Object.values(r.tariff_codes).join(', ') + '.';
   for (const [f, id] of Object.entries(r.current_tariff_ids)) if (id) $(f === 'gas' ? 'curG' : 'curE').value = id;
   say(r.problems.length ? r.problems.join('; ') : ''); });
+$('readBill').onclick = guard(async () => {
+  const fd = new FormData(); if ($('billFile').files[0]) fd.append('file', $('billFile').files[0]); fd.append('text', $('billText').value);
+  say('Reading the bill...');
+  const r = await api('/bill', { method: 'POST', body: fd }); const b = r.bill; say('');
+  if (b.region) setRegion(b.region);
+  USAGE = null; $('forget').hidden = true; $('fetched').textContent = ''; $('smart').checked = false;
+  const e = b.fuels.electricity || {}, g = b.fuels.gas || {};
+  $('ekwh').value = e.kwh ? Math.round(e.kwh) : ''; $('gkwh').value = g.kwh ? Math.round(g.kwh) : '';
+  $('e7').checked = e.meter === 'economy7'; if (e.meter === 'economy7' && $('eshare').value === '') $('eshare').value = 0.42;
+  const pay = e.payment || g.payment; if (pay) $('payment').value = pay;
+  const out = $('billOut'); out.replaceChildren();
+  const line = (f, x) => x.tariff || x.kwh ? h('li', null, f + ': ' + (x.tariff || '') + (x.kwh ? ', ' + Math.round(x.kwh) + ' kWh a year' : '')
+    + (x.unit_p ? ', ' + x.unit_p + 'p/kWh' : '') + (x.day_p ? ', ' + x.day_p + 'p day / ' + x.night_p + 'p night' : '') + (x.standing_p ? ', ' + x.standing_p + 'p a day' : '')
+    + (x.unit_p || x.day_p ? (x.includes_vat ? ' (with VAT)' : ' (before VAT)') : '')) : null;
+  out.append(h('p', null, (b.supplier || 'Your supplier') + (b.region ? ', region ' + b.region + ' (' + (INFO.regions[b.region] || '') + ')' : '') + '. Yearly use is filled in below, under Or type a yearly total.'),
+    h('ul', { class: 'flat' }, line('Electricity', e), line('Gas', g)));
+  for (const w of b.warnings) out.append(h('p', { class: 'bad' }, w));
+  if (r.tariffs.length) { const sv = h('button', { type: 'button' }, 'Save as what I am on now');
+    sv.onclick = guard(async () => { for (const t of r.tariffs) { const s2 = await api('/tariffs', { method: 'POST', json: t });
+      await loadTariffs(); $(t.fuel === 'gas' ? 'curG' : 'curE').value = s2.tariff.id; }
+      sv.disabled = true; say('Saved: ' + r.tariffs.map(t => t.supplier + ' ' + t.name + ' (' + t.fuel + ')').join(', ') + '. Now press Compare.'); });
+    out.append(sv); }
+  $('ekwh').closest('details').open = true; });
 $('forget').onclick = guard(async () => { if (USAGE) await api('/usage/' + USAGE, { method: 'DELETE' }); USAGE = null; $('forget').hidden = true; $('fetched').textContent = ''; });
 $('go').onclick = guard(async () => {
   const body = { region: $('region').value, payment: $('payment').value, economy7: $('e7').checked, current: {} };
