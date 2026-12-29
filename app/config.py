@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     api_token: SecretStr = SecretStr("")
     # The reading of screenshots and PDFs uses Anthropic's API; without a key the reader is switched off.
     anthropic_api_key: SecretStr = SecretStr("")
-    anthropic_model: str = "claude-sonnet-5-5"
+    anthropic_model: str = "claude-sonnet-5-6"
     anthropic_base: str = "https://api.anthropic.com"
     octopus_base: str = "https://api.octopus.energy"
     github_repo: str = "rpearson-dot/tariffCompare"
