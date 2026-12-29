@@ -23,4 +23,8 @@ One record is **one option**: a supplier has many (fixed 12 months, fixed 24, va
 | `eligibility`, `notes`, `code` | in words; the supplier's own product code |
 | `source` | `{kind, note, url, read_at}`: how it got in (`octopus_api`, `screenshot`, `pdf`, `text`, `typed`, `import`) |
 
+`POST /api/v1/compare` prices a home's use against the stored tariffs. Its `current_tariffs` (`{electricity: {...}, gas: {...}}`, the same
+fields as above) are what the home pays now, given inline and never saved. `POST /api/v1/bill` reads a bill's PDF into its use, region and
+current tariffs, ready for that call.
+
 `POST /api/v1/import` accepts the same envelope. A newer `schema_version` than the reader knows is refused, never half-read. Fields are added without bumping the version; a change of meaning bumps it.

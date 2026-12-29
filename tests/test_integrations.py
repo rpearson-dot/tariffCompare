@@ -13,10 +13,16 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
 def reader_app(tariffs):
     def handler(req: httpx.Request) -> httpx.Response:
         body = json.loads(req.content)
-        assert body["tool_choice"]["name"] == "record_tariffs"
+        assert body["tool_choice"] == {"type": "auto"} and body["tools"][0]["name"] == "record_tariffs"
         assert req.headers["x-api-key"] == "k"
         return httpx.Response(
-            200, json={"content": [{"type": "tool_use", "name": "record_tariffs", "input": {"tariffs": tariffs}}]}
+            200,
+            json={
+                "content": [
+                    {"type": "thinking", "thinking": ""},
+                    {"type": "tool_use", "name": "record_tariffs", "input": {"tariffs": tariffs}},
+                ]
+            },
         )
 
     return httpx.MockTransport(handler)

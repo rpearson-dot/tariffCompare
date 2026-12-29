@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-29
+
+### Changed
+- The screenshot reader uses Claude Sonnet 5.6 by default. It no longer forces the model to use its tool, which newer models refuse, but asks for it, and an answer without it is reported as nothing found. A container whose **Reader model** field names an older model keeps that one.
+- Every Python library is at its newest version (11 updated).
+
+### Fixed
+- The Unraid steps no longer point to **Make a token** before the container exists. The API page describes comparing with inline tariffs and reading a bill.
+
 ## [0.2.2] - 2026-12-28
 
 ### Added

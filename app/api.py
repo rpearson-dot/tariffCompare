@@ -168,7 +168,7 @@ async def read_bill(file: UploadFile | None = File(None), text: str = Form("")) 
     if data is not None and len(data) > limit:
         raise HTTPException(413, f"that file is over {get_settings().max_upload_mb} MB")
     if not data and not text.strip():
-        raise HTTPException(422, "give the bill: its PDF, a photo of its QR code, or the codes' text")
+        raise HTTPException(422, "give the bill: its PDF, or its QR codes' text")
     try:
         b = await run_in_threadpool(bills.bill, data or None, text[:20_000])
     except bills.BillError as exc:

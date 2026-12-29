@@ -5,8 +5,8 @@
 1. Make the package public: GitHub, rpearson-dot, Packages, tariffcompare, Package settings, Change visibility, Public. (Unraid pulls it without a login.)
 2. Put the template where Unraid looks: on the server, `mkdir -p /boot/config/plugins/dockerMan/templates-user && curl -fsSL https://raw.githubusercontent.com/rpearson-dot/tariffCompare/main/unraid/tariffcompare.xml -o /boot/config/plugins/dockerMan/templates-user/my-tariffcompare.xml`
 3. Docker tab, Add Container, choose **TariffCompare** from the template list.
-4. Set **Access token** to a long random string: open the WebUI's **Make a token** (it works before a token is set), press Copy, and paste it here (or use `openssl rand -hex 24`). Optionally set the Anthropic key (and a spend cap on it at console.anthropic.com) to switch on reading screenshots.
-5. Apply. Open the WebUI, type the token in the box at the top right.
+4. Set **Access token** to a long random string (`openssl rand -hex 32` in Unraid's terminal makes one). Optionally set the Anthropic key (and a spend cap on it at console.anthropic.com) to switch on reading screenshots.
+5. Apply. Open the WebUI, type the token in the box at the top right. To change it later, press **Make a token** there, copy it, and put it in the container's **Access token** and in anything that uses Tariff Compare.
 
 The template runs the container as `nobody` (99:100), read-only, with all capabilities dropped; `/mnt/user/appdata/tariffcompare` holds the database and its backups.
 
